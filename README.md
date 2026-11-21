@@ -168,11 +168,11 @@ wrapper can leave the root service running (`sudo systemctl stop keydebounce.ser
 | `Super+Shift+Space` | Full shortcut list |
 | `Super+U` | Focus the most recently urgent window |
 
-V2's workspace rules, autotiling, screenshots, clipboard history, Pomodoro,
-window tools, themes and animated urgent-workspace indicator remain. Applications
-must actually emit an urgency/activation request for the indicator to react.
-The current `focus_on_window_activation urgent` policy asks for attention
-without jumping to another workspace.
+Waybar shows open windows across workspaces in the middle. Click an app to
+focus its window, or hover for its full title. The focused window has a
+highlight and underline. Workspace numbers have a steady `!` when an app
+requests attention. Click **Stats** for CPU, memory, temperatures, power
+profile and network speed. **Super+Tab** lists windows by workspace and app.
 
 Left **Alt** and **Super** are swapped in Sway, so shortcuts labelled Super use
 the physical left Alt key. Right-side modifiers and Plasma are unchanged. Output

@@ -1,12 +1,33 @@
 #!/usr/bin/env bash
-# Window switcher: every open window in wofi, Enter focuses it (Mod+Tab).
+# Window switcher: show each window with its workspace and focus it by ID.
+set -o pipefail
 
-list=$(swaymsg -t get_tree | jq -r '
-	.. | select(.pid? and .name?) |
-	"\(.id)\t\(.app_id // .window_properties.class // "?")  │  \(.name)"
-')
+list=$(swaymsg -r -t get_tree | jq -r '
+	def one_line: gsub("[\u0000-\u001f\u007f]"; " ");
+	def app_name:
+		(.app_id // .window_properties.class // "Window") as $app
+		| if $app | test("(^|[.])brave([-_.]|$)"; "i") then "Brave"
+		  elif $app | test("(^|[.])firefox([-_.]|$)"; "i") then "Firefox"
+		  elif $app | test("(^|[.])code([-_.]|$)"; "i") then "Code"
+		  elif $app | test("^foot([-_.]|$)|^dropdown$"; "i") then "Terminal"
+		  elif $app | test("(^|[.])dolphin$"; "i") then "Dolphin"
+		  else $app end;
+	def windows($workspace):
+		(if .type == "workspace" then {name: .name, num: .num} else $workspace end) as $ws
+		| if (.type == "con" or .type == "floating_con") and (.pid or .app_id or .window) then
+		    {id, title: (.name // "Untitled"), app: app_name, focused, ws: $ws}
+		  else (.nodes[]?, .floating_nodes[]?) | windows($ws) end;
+
+	[windows({name: "Unknown", num: -1})]
+	| sort_by([(.ws.num // -1) < 0, .ws.num, .ws.name, .id])[]
+	| (if .ws.name == "__i3_scratch" then "Scratchpad" else .ws.name end) as $label
+	| "\(.id)\t\($label | one_line) · \(.app | one_line) · \(.title | one_line)\(if .focused then "  [Focused]" else "" end)"
+') || exit 1
 [[ -n $list ]] || exit 0
 
-choice=$(cut -f2- <<<"$list" | wofi --dmenu -i -p "Windows" --width 900) || exit 0
-id=$(awk -F'\t' -v c="$choice" '$2 == c { print $1; exit }' <<<"$list")
-[[ -n $id ]] && swaymsg -q "[con_id=$id] focus"
+# Wofi returns the selected row index, even when two windows share a title.
+choice=$(cut -f2- <<<"$list" | wofi --dmenu -i -p "Open windows" --width 900 \
+	--no-custom-entry --define=dmenu-print_line_num=true --define=allow_images=false) || exit 0
+[[ $choice =~ ^[0-9]+$ ]] || exit 0
+id=$(awk -F'\t' -v row="$choice" 'NR == row + 1 { print $1; exit }' <<<"$list")
+[[ $id =~ ^[0-9]+$ ]] && swaymsg -q "[con_id=$id] focus"

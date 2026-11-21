@@ -45,6 +45,7 @@ tooltip label {
 #workspaces,
 #mode,
 #network,
+#custom-stats,
 #custom-pomodoro,
 #clock,
 #cpu, #power-profiles-daemon, #custom-cpu-temp, #custom-gpu-temp,
@@ -64,8 +65,12 @@ tooltip label {
 #workspaces, #mode, #network, #custom-pomodoro, #clock, #custom-gpu-temp, #memory, #custom-mic, #tray {
 	border-radius: 0 13px 13px 0;
 }
-#workspaces, #network, #custom-pomodoro, #clock, #memory, #tray {
+#workspaces, #network, #custom-stats, #custom-pomodoro, #clock, #memory, #tray {
 	border-radius: 13px;
+}
+
+#custom-pomodoro, #custom-stats, #clock {
+	margin-left: 6px;
 }
 
 /* the dot between pills: polybar's "dot" with padding 2 */
@@ -114,40 +119,38 @@ tooltip label {
 
 #workspaces {
 	padding: 0;
-}
-/* polybar: 11 px before the number, two characters after the icon */
-#workspaces button {
-	padding: 0 16px 0 11px;
-	color: @white;
 	background-color: transparent;
+}
+#workspaces button {
+	min-width: 26px;
+	min-height: 26px;
+	margin: 0 2px;
+	padding: 0;
+	color: @white;
+	background-color: @bg_alt;
 	border-radius: 13px;
+}
+#workspaces button label {
+	font-family: "Noto Sans", sans-serif;
+	font-size: 10pt;
 }
 #workspaces button.focused {
 	color: @bg;
 	background-color: @accent;
+	box-shadow: inset 0 -3px @bg;
 }
 #workspaces button.visible:not(.focused) {
 	box-shadow: inset 0 -2px @black;
 }
-/* Attention requests pulse until the window is acknowledged. */
-@keyframes workspace-urgent {
-	from { background-color: @red; color: @bg; }
-	to { background-color: @bg; color: @red; }
+#workspaces button:hover {
+	text-shadow: none;
+}
+#workspaces button:not(.focused):hover {
+	background-color: @selection;
 }
 #workspaces button.urgent {
 	color: @bg;
 	background-color: @red;
-	animation-name: workspace-urgent;
-	animation-duration: 0.8s;
-	animation-timing-function: ease-in-out;
-	animation-iteration-count: infinite;
-	animation-direction: alternate;
-}
-#workspaces button:hover {
-	box-shadow: none;
-	text-shadow: none;
-	background-color: @black;
-	color: @fg;
 }
 
 #network {
@@ -164,11 +167,37 @@ tooltip label {
 
 /* --- center -------------------------------------------------------------- */
 
-#clock {
-	color: @cyan;
+#taskbar {
+	margin: 4px 8px;
+}
+#taskbar button {
+	background-color: @bg_alt;
+	color: @fg;
+	border-radius: 6px;
+	margin: 1px 2px;
+	padding: 0 8px;
+}
+#taskbar button label, #custom-stats {
+	font-family: "Noto Sans", sans-serif;
+	font-weight: normal;
+}
+#taskbar button image {
+	margin-right: 6px;
+}
+#taskbar button:not(.active):hover {
+	background-color: @selection;
+}
+#taskbar button.active {
+	background-color: @accent;
+	color: @bg;
+	box-shadow: inset 0 -3px @bg;
 }
 
 /* --- right --------------------------------------------------------------- */
+
+#clock {
+	color: @cyan;
+}
 
 #cpu              { color: @blue; }
 #power-profiles-daemon             { color: @fg; }

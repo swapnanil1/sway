@@ -1,29 +1,20 @@
 // waybar. Colours come from colors.css, written by ~/.config/sway/scripts/theme.
-// Same geometry as the polybar it replaces on a 1920x1080 top bar: 38 px of
-// screen (26 px pills with 6 px above and below), 11 pt bold, a dot between
-// pills. Layout:
-//   logo . [workspaces mode] . [network] . [pomodoro]   [clock]
-//   [cpu profile temps] . [memory] . [brightness volume mic] (capture, caps) tray
+// Workspaces and mode on the left, open windows in the middle, controls on the right.
 {
 	"layer": "top",
 	"position": "top",
 	"height": 38,
 	"spacing": 0,
 	"margin": "0",
+	"fixed-center": false,
 
 	"modules-left": ["custom/menu", "custom/dot#a", "sway/workspaces", "sway/mode",
-	                 "custom/dot#b", "network", "custom/dot#c", "custom/pomodoro"],
-	"modules-center": ["clock"],
-	"modules-right": ["cpu", "power-profiles-daemon", "custom/cpu-temp", "custom/gpu-temp", "custom/dot#d", "memory",
-	                  "custom/dot#e", "custom/brightness", "pulseaudio", "custom/mic",
-	                  "privacy", "custom/webcam", "tray"],
+	                 "custom/pomodoro"],
+	"modules-center": ["wlr/taskbar"],
+	"modules-right": ["group/stats", "custom/brightness", "pulseaudio", "custom/mic",
+	                  "privacy", "custom/webcam", "tray", "clock"],
 
-	// the dot between pills (polybar's "dot" module); one entry per place it appears
 	"custom/dot#a": { "format": "•", "tooltip": false },
-	"custom/dot#b": { "format": "•", "tooltip": false },
-	"custom/dot#c": { "format": "•", "tooltip": false },
-	"custom/dot#d": { "format": "•", "tooltip": false },
-	"custom/dot#e": { "format": "•", "tooltip": false },
 
 	// Arch logo: left click launcher, right click session menu
 	"custom/menu": {
@@ -36,12 +27,36 @@
 	"sway/workspaces": {
 		"disable-scroll": false,
 		"all-outputs": false,
-		"format": "{name} {icon}",
-		"format-icons": {
-			"1": "󰖟", "2": "󰅴", "3": "󰆍", "4": "󰉋", "5": "󰊗",
-			"6": "󰓓", "7": "󰊌", "8": "󰒓", "default": "󰧟"
+		"format": "{value}{icon}",
+		"format-icons": { "default": "", "urgent": " !" }
+	},
+
+	"wlr/taskbar": {
+		"all-outputs": true,
+		"active-first": false,
+		"format": "{icon}{name}",
+		"icon-size": 20,
+		"expand": true,
+		"truncate": true,
+		"tooltip-format": "{name}\n{title}",
+		"on-click": "activate",
+		"rewrite": {
+			"[Bb]rave( Web Browser)?": "Brave",
+			"(Mozilla )?Firefox( Web Browser)?": "Firefox",
+			"Code( - OSS)?|Visual Studio Code": "Code",
+			"[Ff]oot( [Cc]lient| [Ss]erver|-float)?": "Terminal",
+			"org\\.kde\\.dolphin": "Dolphin"
 		}
 	},
+
+	"group/stats": {
+		"orientation": "horizontal",
+		"drawer": { "click-to-reveal": true, "transition-duration": 0,
+		            "transition-left-to-right": false },
+		"modules": ["custom/stats", "cpu", "power-profiles-daemon", "custom/cpu-temp",
+		            "custom/gpu-temp", "memory", "network"]
+	},
+	"custom/stats": { "format": "Stats", "tooltip": false },
 
 	// resize / adjust: shown while a mode is active
 	"sway/mode": {
