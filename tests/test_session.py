@@ -36,7 +36,7 @@ class SwayTests(unittest.TestCase):
         # Explicit allowlist: even a regression cannot run a privileged host operation.
         self.stub("sudo", '''printf 'sudo %s\n' "$*" >> "$TEST_LOG"
 case "$1" in
-  pacman) exit 0 ;;
+  pacman|ufw) exit 0 ;;
   install) [[ "$4" == /usr/local/bin/sway-desktop || "$4" == /usr/share/wayland-sessions/sway-desktop.desktop ]] ;;
   cp) [[ "$3" == /usr/local/bin/sway-desktop || "$3" == /usr/share/wayland-sessions/sway-desktop.desktop ]] ;;
   *) exit 99 ;;
@@ -65,6 +65,30 @@ esac''')
         result = self.run_script("install.sh", "--dry-run", "--extras")
         self.assertIn("ddcutil", result.stdout)
         self.assertFalse(list(self.home.iterdir()))
+        self.assertFalse(self.log.exists())
+
+    def test_ufw_profile_is_previewed_then_applied(self):
+        self.stub("ufw", "exit 99")
+        profile = (REPO / ".ufw.rules").read_text()
+        self.seed(".config/sway-ufw.rules", profile)
+        rules = [line for line in profile.splitlines()
+                 if line and not line.startswith("#")]
+        result = self.run_script("install.sh", "--dry-run")
+        self.assertFalse(self.log.exists())
+        for rule in rules:
+            self.assertIn(f"[dry-run] sudo ufw {rule}", result.stdout)
+
+        self.run_script("install.sh")
+        ufw_calls = [line for line in self.log.read_text().splitlines()
+                     if line.startswith("sudo ufw ")]
+        self.assertEqual(ufw_calls, [f"sudo ufw --dry-run {rule}" for rule in rules]
+                         + [f"sudo ufw {rule}" for rule in rules])
+
+    def test_ufw_profile_rejects_command_options(self):
+        self.stub("ufw", "exit 99")
+        self.seed(".config/sway-ufw.rules", "allow 53 --datadir=/tmp\n")
+        result = self.run_script("install.sh", expected=1)
+        self.assertIn("Unsupported UFW rule", result.stderr)
         self.assertFalse(self.log.exists())
 
     def test_requires_existing_plasma(self):

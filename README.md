@@ -75,10 +75,20 @@ Packages are listed in [packages/sway.txt](packages/sway.txt) and
 through `--needed`. The base includes Dolphin, KDE network/audio settings,
 KDE's polkit agent, Plasma's Qt integration, and the Sway tools.
 
+If you use Handy for dictation (`handy-bin` from the AUR), install `wtype`
+to let it paste into apps on Sway. The base setup already includes
+`wl-clipboard`. [Handy’s Linux setup guide](https://handy.computer/docs/linux)
+
 The installer supports the usual `~/.config` layout and home/data paths without
 whitespace. It does not edit PAM, graphics drivers, shell startup, login-shell
 selection, browser flags, MIME defaults or Plasma configuration. It does not
 start a new session or reload the running compositor.
+
+To restore a UFW ruleset on each install, copy [`.ufw.rules`](.ufw.rules) to
+`~/.config/sway-ufw.rules` and check the interface names against your host.
+The example covers KDE Connect, libvirt and a local API on the VM bridge.
+The installer uses your existing UFW installation, and UFW keeps the rules
+across desktop logins.
 
 ## Enter and leave Sway
 
@@ -107,8 +117,9 @@ the fallback for other interfaces. This aligns portal-aware apps with KDE's
 appearance preferences without running the Plasma shell. It does not force
 every GTK app to use the same theme: app preferences and existing GTK settings
 still apply. The KDE backend is stopped on Sway exit so it can restart in Plasma.
-Sway screen sharing offers an output picker, not individual windows. PipeWire
-must already work for capture. The installer does not replace the audio stack.
+Sway uses Wofi to select a monitor or a window for screen sharing, depending on
+what the app requests. In OBS 33, add **Screen Capture (PipeWire)** and choose a
+**Window:** entry in the picker. PipeWire must already work for capture.
 
 Sway deliberately skips the general XDG autostart target. Cloud sync, password
 manager tray apps and other desktop startup applications may need to be opened
@@ -155,11 +166,13 @@ wrapper can leave the root service running (`sudo systemctl stop keydebounce.ser
 
 | Shortcut | Action |
 | --- | --- |
-| `Super+Return` / `Super+T` | Terminal |
+| `Super+Return` | Terminal on workspace 2 |
 | `Super+Space` | App launcher |
 | `Super+Tab` | Window switcher |
-| `Super+E` | Dolphin |
+| `Super+E` | Dolphin on workspace 2 |
 | `Super+B` | Focus or launch your configured browser |
+| `Super+O` | Focus or launch OBS on workspace 3 |
+| `Super+M` | Focus or launch Virtual Machine Manager on workspace 4 |
 | `Super+1` … `Super+0` | Workspaces |
 | `Super+V` | Clipboard history |
 | `Print` | Screenshot area |
@@ -175,8 +188,13 @@ requests attention. Click **Stats** for CPU, memory, temperatures, power
 profile and network speed. **Super+Tab** lists windows by workspace and app.
 
 Left **Alt** and **Super** are swapped in Sway, so shortcuts labelled Super use
-the physical left Alt key. Right-side modifiers and Plasma are unchanged. Output
-refresh selection and VRR use Sway's defaults unless you opt in. Optional
+the physical left Alt key or right Super key. **Super+1–4** switch host workspaces
+even when a VM console grabs the keyboard. Virtual Machine Manager and its
+console windows open on workspace **4**, so **Super+4** takes you there. The
+console can still inhibit the other Sway shortcuts while grabbed, so guest
+window switching can use Alt+Tab.
+
+Output refresh selection and VRR use Sway's defaults unless you opt in. Optional
 brightness/sensor tools show `N/A` when unavailable. The old evdev Caps Lock
 module is disabled, so installation does not add you to the `input` group.
 

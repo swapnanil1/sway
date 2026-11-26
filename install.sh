@@ -22,6 +22,23 @@ say() { printf '%s\n' "$*"; }
 run() {
     if ((DRY_RUN)); then printf '[dry-run] '; printf '%q ' "$@"; printf '\n'; else "$@"; fi
 }
+ufw_rules=()
+apply_ufw_rules() {
+    local line action
+    local -a rule
+    for line in "${ufw_rules[@]}"; do
+        read -r -a rule <<< "$line"
+        case ${rule[0]:-} in ''|\#*) continue ;; esac
+        action=${rule[0]}
+        if [[ $action == route ]]; then action=${rule[1]:-}; fi
+        if [[ " ${rule[*]}" == *' -'* ]] ||
+           [[ $action != allow && $action != deny && $action != reject && $action != limit ]]; then
+            say "Unsupported UFW rule in $CONFIG/sway-ufw.rules: $line" >&2
+            return 1
+        fi
+        run sudo ufw "$@" "${rule[@]}"
+    done
+}
 # Failed user-file deployment is rolled back; package upgrades are not undone.
 stage=''
 committed=0
@@ -92,7 +109,7 @@ doctor() {
     return "$failed"
 }
 if ((DOCTOR)); then doctor; exit; fi
-if ((EUID == 0)); then say 'Run as your normal desktop user; sudo is used only for packages and the session entry.' >&2; exit 1; fi
+if ((EUID == 0)); then say 'Run as your normal desktop user.' >&2; exit 1; fi
 # Reject invalid XDG roots before any package or filesystem changes.
 for path in "$HOME" "$CONFIG" "$DATA" "$STATE"; do
     if [[ $path != /* ]]; then
@@ -129,6 +146,13 @@ trap 'exit 130' INT
 trap 'exit 143' TERM
 trap 'exit 129' HUP
 say 'Sway: optional session alongside KDE Plasma. No live session will be started or reloaded.'
+if [[ -f $CONFIG/sway-ufw.rules ]]; then
+    mapfile -t ufw_rules < "$CONFIG/sway-ufw.rules"
+    if (( !DRY_RUN )); then
+        command -v ufw >/dev/null || { say 'Install UFW to apply ~/.config/sway-ufw.rules.' >&2; exit 1; }
+        apply_ufw_rules --dry-run >/dev/null
+    fi
+fi
 package_lists=("$REPO/packages/sway.txt")
 if ((EXTRAS)); then package_lists+=("$REPO/packages/extras.txt"); fi
 mapfile -t pkgs < <(packages "${package_lists[@]}")
@@ -179,6 +203,10 @@ run systemctl --user daemon-reload
 committed=1
 say "Installed copy: $DEST"
 say "Backups (if needed): $BACKUP"
+if (( ${#ufw_rules[@]} )); then
+    say "Applying UFW rules from $CONFIG/sway-ufw.rules"
+    apply_ufw_rules
+fi
 say 'Log out, select Sway (KDE companion) at the existing login screen. Plasma remains available.'
 say 'Log out of Plasma fully before using Sway to release its compositor VRAM.'
 say 'Existing v2 users: review docs/MIGRATION.md; shared old settings are not blindly reset.'

@@ -12,10 +12,10 @@ list() {   # list custom|builtin  ->  "key  description<TAB>command"
 	/^}/            { mode = ""; next }
 	/^[ \t]*#: /    { desc = $0; sub(/^[ \t]*#: */, "", desc); next }
 	$1 == "bindsym" {
-		key = $2; cmd = $0
-		if (key ~ /^--/) { key = $3 }                      # bindsym --locked <key>
+		for (i = 2; $i ~ /^--/; i++) {}
+		key = $i; cmd = $0
 		sub(/^[ \t]*bindsym[ \t]+(--[a-z-]+[ \t]+)*[^ \t]+[ \t]+/, "", cmd)
-		kind = (cmd ~ /^exec / || cmd ~ /"adjust"/ || mode == "adjust") ? "custom" : "builtin"
+		kind = (cmd ~ /(^|, )exec / || cmd ~ /"adjust"/ || mode == "adjust") ? "custom" : "builtin"
 		text = (desc != "") ? desc : cmd; desc = ""
 		if (kind != want) next
 		gsub(/\$mod/, "Mod", key); gsub(/Mod4/, "Mod", key); gsub(/Mod1/, "Alt", key)
